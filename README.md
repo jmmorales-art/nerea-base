@@ -1,3 +1,104 @@
-# NereaBase
+# Nerea Base
 
-Plataforma base de apoyo a otras apliaciones.
+Reusable application starter for building business applications quickly and consistently.
+
+Nerea Base provides a common technical foundation that can be reused as the starting point for independent applications, avoiding the need to implement the same infrastructure repeatedly.
+
+## Purpose
+
+The goal of this project is to provide a solid and maintainable base for future applications such as:
+
+* Educational management applications
+* Business management applications
+* Internal company applications
+* SaaS applications
+
+Each application created from this base will remain an independent project and will be able to evolve according to its own business requirements.
+
+## Technology Stack
+
+### Backend
+
+* Java 25
+* Spring Boot 4.1.1
+* Maven
+
+### Frontend
+
+* Angular
+
+### Database
+
+* PostgreSQL
+
+### Infrastructure
+
+* Docker
+
+## Main Capabilities
+
+The base application will progressively provide common capabilities such as:
+
+* Authentication
+* Users
+* Roles and permissions
+* Audit
+* Error handling
+* Logging
+* Notifications
+* File management
+* Validation
+* Automated tests
+* Health checks and observability
+* Configuration management
+
+The architecture will also take multi-tenancy into consideration where appropriate.
+
+## Architecture
+
+The backend will follow a modular monolith approach, using principles inspired by:
+
+* Hexagonal Architecture
+* Clean Architecture
+* Domain-Driven Design
+
+The goal is not to create a framework, but a practical and reusable starting point for new applications.
+
+## Project Structure
+
+The project will progressively evolve towards a structure similar to:
+
+```text
+nerea-base/
+├── nerea-base-backend/
+├── nerea-base-frontend/
+├── docker/
+├── docs/
+└── README.md
+```
+
+## Development
+
+The project is developed incrementally.
+
+Each major capability should follow this cycle:
+
+1. Define the technical decision.
+2. Implement it.
+3. Add or update tests.
+4. Verify the application.
+5. Commit the changes.
+
+## Status
+
+🚧 Initial development.
+
+The current version contains the initial Spring Boot backend with:
+
+* Spring Boot 4.1.1
+* Java 25
+* Maven
+* Spring MVC
+* Spring Boot Actuator
+* Basic health endpoint
+* Initial application test
