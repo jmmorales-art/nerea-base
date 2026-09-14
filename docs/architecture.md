@@ -1,0 +1,129 @@
+# Architecture
+
+## Overview
+
+Nerea Base is designed as a reusable technical foundation for building independent applications.
+
+The backend is organized into clearly separated modules with well-defined responsibilities and dependencies.
+
+The initial implementation runs as a single Spring Boot application, but the project does not impose a specific deployment topology on applications derived from this base.
+
+Each derived application can decide whether to use a modular monolith, separate services, or another deployment model according to its requirements.
+
+## Architectural Principles
+
+### Modular Design
+
+The backend is divided into modules based on technical or business capabilities.
+
+Examples include:
+
+* Identity
+* Authorization
+* Audit
+* Notifications
+* File management
+
+Modules should have clear responsibilities and should avoid unnecessary dependencies on other modules.
+
+### Hexagonal Architecture
+
+Modules may use the following conceptual layers:
+
+```text
+module
+├── domain
+├── application
+├── infrastructure
+└── web
+```
+
+#### Domain
+
+Contains the core domain model and business rules.
+
+The domain should remain independent from technical infrastructure such as Spring, databases, or external services whenever practical.
+
+#### Application
+
+Contains application use cases and coordinates the execution of business operations.
+
+It defines how the application interacts with the domain and with external dependencies.
+
+#### Infrastructure
+
+Contains technical implementations and integrations.
+
+Examples include:
+
+* Database access
+* External services
+* File storage
+* Email providers
+* Messaging systems
+
+#### Web
+
+Contains the external HTTP/API interface.
+
+Examples include:
+
+* REST controllers
+* Request and response DTOs
+* HTTP-specific error handling
+* Web mappers
+
+### Domain-Driven Design
+
+Nerea Base will use DDD principles selectively and pragmatically.
+
+The objective is not to implement every DDD pattern, but to use the concepts that provide real value:
+
+* Bounded contexts
+* Entities
+* Value Objects
+* Aggregates
+* Domain services
+* Domain events
+
+The complexity of each application should determine how much DDD is appropriate.
+
+## Dependency Direction
+
+Dependencies should generally point towards the domain and application layers rather than towards infrastructure.
+
+A simplified dependency direction is:
+
+```text
+Web
+ │
+ ▼
+Application
+ │
+ ▼
+Domain
+
+Infrastructure ─────► Application / Domain
+```
+
+Infrastructure-specific details should not leak into the domain model.
+
+## Deployment Topology
+
+Nerea Base does not impose a single deployment architecture.
+
+The initial implementation may run as a single Spring Boot application for simplicity.
+
+Applications derived from Nerea Base may use:
+
+* A modular monolith
+* Multiple independent services
+* A hybrid architecture
+
+The appropriate model should be selected according to the actual requirements of each application.
+
+## Guiding Principle
+
+Architecture should serve the application.
+
+We prefer simple solutions when they are sufficient and introduce additional infrastructure only when there is a clear technical or business reason to do so.
