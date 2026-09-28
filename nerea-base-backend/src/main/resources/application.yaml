@@ -1,3 +1,7 @@
 spring:
   application:
     name: nerea-base-backend
+nerea:
+  app:
+    name: Nerea Base
+    version: 0.1.0
