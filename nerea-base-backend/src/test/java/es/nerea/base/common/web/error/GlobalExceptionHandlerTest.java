@@ -15,6 +15,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -29,11 +31,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class GlobalExceptionHandlerTest {
 
+    @ResponseStatus(value = HttpStatus.NOT_FOUND, reason = "private-marker")
+    static class MissingException extends RuntimeException {
+    }
+
     @Autowired
     MockMvc mvc;
 
     @RestController
     static class ProbeController {
+
+        @GetMapping("/test/annotated")
+        void annotated() {
+            throw new MissingException();
+        }
+
+        @GetMapping("/test/status/{value}")
+        void statusError(@PathVariable int value) {
+            throw new ResponseStatusException(value, "private-marker", null);
+        }
 
         @GetMapping("/test/unmapped")
         void unmapped() {
@@ -93,6 +109,43 @@ class GlobalExceptionHandlerTest {
     void unmappedBusinessErrorsAreSanitized() throws Exception {
         problem(mvc.perform(get("/test/unmapped")), 500, "INTERNAL_ERROR")
                 .andExpect(jsonPath("$.context").doesNotExist());
+    }
+
+    @Test
+    void respectsAnnotatedStatusWithoutPublishingReason() throws Exception {
+        problem(mvc.perform(get("/test/annotated")), 404, "RESOURCE_NOT_FOUND")
+                .andExpect(jsonPath("$.title").value("No encontrado"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "en|Conflict|The request conflicts with the current state of the resource.",
+            "es|Conflicto|La solicitud entra en conflicto con el estado actual del recurso."
+    })
+    void localizesConflictWithoutPublishingReason(String language, String title, String detail) throws Exception {
+        problem(mvc.perform(get("/test/status/409").header("Accept-Language", language)), 409, "CONFLICT")
+                .andExpect(header().string("Content-Language", language))
+                .andExpect(jsonPath("$.title").value(title))
+                .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    @Test
+    void unknownStatusUsesRequestedLanguageAndNeutralCode() throws Exception {
+        problem(mvc.perform(get("/test/status/499").header("Accept-Language", "en")), 499, "HTTP_ERROR")
+                .andExpect(header().string("Content-Language", "en"))
+                .andExpect(jsonPath("$.title").value("Error"))
+                .andExpect(jsonPath("$.detail").value("The request could not be completed."));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "401, UNAUTHORIZED", "403, FORBIDDEN", "408, REQUEST_TIMEOUT", "410, GONE",
+            "412, PRECONDITION_FAILED", "422, UNPROCESSABLE_CONTENT", "429, TOO_MANY_REQUESTS",
+            "502, INTERNAL_ERROR", "503, INTERNAL_ERROR", "504, INTERNAL_ERROR"
+    })
+    void preservesSpringStatus(int status, String code) throws Exception {
+        problem(mvc.perform(get("/test/status/{status}", status).header("Accept-Language", "en")), status, code)
+                .andExpect(header().string("Content-Language", "en"));
     }
 
     @Test

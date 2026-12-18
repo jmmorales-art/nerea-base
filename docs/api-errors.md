@@ -27,13 +27,22 @@ out of paths. The old timestamp, message, error and path fields are retired.
 | 400 | MISSING_PARAMETER | Required request parameter absent |
 | 400 | INVALID_PARAMETER | Argument conversion failed |
 | 400 | VALIDATION_ERROR | MVC input validation failed |
-| Other client errors including generic 400 | INVALID_REQUEST | Unclassified request error |
+| 400 | INVALID_REQUEST | Unclassified bad request |
+| 401 | UNAUTHORIZED | Authentication required |
+| 403 | FORBIDDEN | Access denied |
 | 404 | RESOURCE_NOT_FOUND | Missing route or resource |
 | 404 | USER_NOT_FOUND | Identity lookup failed |
 | 405 | METHOD_NOT_ALLOWED | Method unavailable, preserve Allow |
 | 406 | NOT_ACCEPTABLE | Requested representation unavailable |
+| 408 | REQUEST_TIMEOUT | Request timeout |
+| 409 | CONFLICT | Conflict with current resource state |
+| 410 | GONE | Resource no longer available |
+| 412 | PRECONDITION_FAILED | Request precondition failed |
 | 413 | PAYLOAD_TOO_LARGE | Size exception handled by MVC |
 | 415 | UNSUPPORTED_MEDIA_TYPE | Input format unsupported, preserve Accept |
+| 422 | UNPROCESSABLE_CONTENT | Request content cannot be processed |
+| 429 | TOO_MANY_REQUESTS | Request rate exceeded |
+| Other 4xx | HTTP_ERROR | No more specific HTTP classification |
 | 5xx | INTERNAL_ERROR | Server failure, including unexpected exceptions (500) |
 
 ## Request flow
@@ -46,7 +55,11 @@ out of paths. The old timestamp, message, error and path fields are retired.
 2. Spring evaluates advice in ascending order. Identity at order 0 maps this
    exception to 404 and emits a single functional diagnostic at DEBUG. The
    lowest-precedence global advice handles MVC exceptions and unexpected failures.
-   An unmapped business exception reaches the protected 500 fallback.
+   The standard MVC handler processes ResponseStatusException. The fallback
+   checks merged @ResponseStatus metadata on the exception class, including
+   the value/code alias, before selecting 500. Neither reason nor exception
+   text is used as public detail. An unannotated, unmapped exception gets 500.
+   A generic 409 conveys no assumption about duplicate users or persistence.
 3. ApiProblemDetails receives the status, code, locale and writable headers.
    Both handlers reuse the same status in the HTTP response and document.
    No context values or exception messages are passed to MessageSource.
@@ -66,9 +79,10 @@ the configured default applies. The default must be in the supported list.
 Spring's MessageSource loads UTF-8 module catalogs. Empty root bundles enable
 Boot discovery without forcing Spanish when the configured default changes.
 The client can translate by code independently, for example USER_NOT_FOUND.
-A missing title or detail switches the entire document to the configured default.
-Missing default keys use common.error and common.fallback, with Error as the
-last emergency text. Content-Language identifies the resolved language.
+For a missing or blank translation, first use common.error (title) or
+common.fallback (detail) in the requested language. Only when that fails
+are both fields resolved together in the default language. Error is the last
+emergency text. Content-Language identifies the resolved language.
 Vary includes Accept-Language alongside previous cache selectors.
 
 ## Add an error or module

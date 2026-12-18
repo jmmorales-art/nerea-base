@@ -24,14 +24,13 @@ public final class ApiProblemDetails {
     public ProblemDetail create(HttpStatusCode status, ErrorCode code, Locale requested, HttpHeaders headers) {
         Locale locale = languages.supportedLocales().contains(requested) ? requested : languages.defaultLocale();
         String titleKey = "common.title." + status.value();
-        String title = messages.getMessage(titleKey, null, null, locale);
-        String detail = messages.getMessage(code.messageKey(), null, null, locale);
-        // Switch both fields together so Content-Language describes the entire response.
+        String title = localized(titleKey, "common.error", locale);
+        String detail = localized(code.messageKey(), "common.fallback", locale);
+        // Change language only when even the localized generic text is unavailable.
         if (title == null || detail == null) {
             locale = languages.defaultLocale();
-            title = messages.getMessage(titleKey, null, messages.getMessage("common.error", null, "Error", locale), locale);
-            detail = messages.getMessage(code.messageKey(), null,
-                    messages.getMessage("common.fallback", null, "Error", locale), locale);
+            title = localized(titleKey, "common.error", locale);
+            detail = localized(code.messageKey(), "common.fallback", locale);
         }
 
         headers.setContentLanguage(locale);
@@ -41,10 +40,18 @@ public final class ApiProblemDetails {
             headers.setVary(vary);
         }
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail == null ? "Error" : detail);
         problem.setType(URI.create("about:blank"));
-        problem.setTitle(title);
+        problem.setTitle(title == null ? "Error" : title);
         problem.setProperty("code", code.value());
         return problem;
+    }
+
+    private String localized(String key, String fallbackKey, Locale locale) {
+        String message = messages.getMessage(key, null, null, locale);
+        if (message == null || message.isBlank()) {
+            message = messages.getMessage(fallbackKey, null, null, locale);
+        }
+        return message == null || message.isBlank() ? null : message;
     }
 }

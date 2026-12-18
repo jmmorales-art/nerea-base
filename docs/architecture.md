@@ -148,7 +148,10 @@ may contain secrets, so logging the original throwable bypasses protection.
 Production planning should evaluate separate general and error log files,
 retention and access controls. This is a future decision. Current logging
 uses the existing console with no file appenders, rotation or compression.
-FULL permits exact reviewed diagnostics and known SQLSTATE summaries.
+Each module supplies allowed context field names to the logger at the point
+of use. This keeps module semantics outside common code and prevents one
+module's field list from automatically authorizing another module's data.
+FULL permits exact reviewed diagnostics and structurally valid SQLSTATE codes.
 SANITIZED keeps stack frames and causes without messages. The two trace
 policies are independent of context visibility and REST language.
 See [HTTP errors](api-errors.md) and [configuration](local-development.md).

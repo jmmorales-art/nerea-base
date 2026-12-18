@@ -30,7 +30,8 @@ class MessageCatalogTest {
         assertEquals(Set.of("INVALID_REQUEST", "MALFORMED_REQUEST", "MISSING_PARAMETER",
                 "INVALID_PARAMETER", "VALIDATION_ERROR", "RESOURCE_NOT_FOUND", "METHOD_NOT_ALLOWED",
                 "NOT_ACCEPTABLE", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "INTERNAL_ERROR",
-                "USER_NOT_FOUND"), seen);
+                "HTTP_ERROR", "UNAUTHORIZED", "FORBIDDEN", "REQUEST_TIMEOUT", "CONFLICT", "GONE",
+                "PRECONDITION_FAILED", "UNPROCESSABLE_CONTENT", "TOO_MANY_REQUESTS", "USER_NOT_FOUND"), seen);
     }
 
     @Test
@@ -38,7 +39,8 @@ class MessageCatalogTest {
         for (Locale locale : languages.supportedLocales()) {
             Properties common = catalog("common", locale, CommonErrorCode.values());
             catalog("identity", locale, IdentityErrorCode.values());
-            for (int status : List.of(400, 404, 405, 406, 413, 415, 500, 503)) {
+            for (int status : List.of(400, 401, 403, 404, 405, 406, 408, 409, 410, 412, 413, 415,
+                    422, 429, 500, 502, 503, 504)) {
                 assertFalse(common.getProperty("common.title." + status, "").isBlank());
             }
             assertFalse(common.getProperty("common.fallback", "").isBlank());

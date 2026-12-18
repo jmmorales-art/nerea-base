@@ -151,11 +151,16 @@ Restart the application or rerun the tests after a change.
 
 Use FULL only with synthetic data in controlled environments. Before handling
 real data locally set both overrides to MASKED and SANITIZED respectively.
-Only userId, username and email with string or UUID values are eligible.
+IdentityExceptionHandler authorizes userId, username and email. Each module
+passes explicit field names to SafeExceptionLogger.functional. For example,
+`diagnostics.functional(error, status, "batchId")` authorizes one field for
+that call. Omitting field names excludes all context. Use reviewed constants,
+never request keys. Only String and UUID values are eligible. The logger
+rejects invalid names and reserved secret-related names even in FULL.
 FULL quotes fields and escapes line breaks, tabs, quotes and backslashes so
 spaces remain visible. Never put secrets into allowed fields. Unknown keys
-and nested objects are excluded. Review SafeExceptionLogger.FIELDS and
-its tests before adding fields. External library logging has its own policies.
+and nested objects are excluded. Test each module's policy before adding fields.
+External library logging has its own policies.
 
 ### Technical trace policies
 
@@ -169,11 +174,13 @@ to functional DEBUG events. Technical traces never include the context map.
 * FULL also renders reviewed diagnostics on each exception in the chain.
   SocketTimeoutException must match `Read timed out` exactly and ConnectException
   must match `Connection refused` exactly. Additional text disqualifies a match.
-  SQLException maps known SQLSTATE values 08001, 08006, 23503, 23505, 40001
-  and 40P01 to fixed summaries. SQL, driver messages and arbitrary states are
-  discarded. Unknown failures have the same trace in both modes.
+  SQLException contributes only SQLSTATE followed by exactly five uppercase
+  ASCII letters or digits, including 42P01. Format validation does not certify
+  that a code is assigned. Consult driver documentation for its meaning.
+  SQL, driver text and malformed states are discarded. Unknown failures
+  without a recognized diagnostic have the same trace in both modes.
 
-SafeExceptionLogger.safeDiagnostic returns fixed text only. Extend it only
+SafeExceptionLogger.safeDiagnostic returns reviewed text or validated codes. Extend it only
 with reviewed type and value pairs and negative tests with secret-bearing
 variants. Passing a raw Throwable to SLF4J would expose arbitrary nested
 messages. Regex redaction cannot reliably identify unknown secrets. Neither

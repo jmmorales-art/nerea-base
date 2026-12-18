@@ -24,6 +24,20 @@ class ApiProblemDetailsTest {
     }
 
     @Test
+    void missingOrBlankDetailUsesGenericMessageInRequestedLanguage() {
+        var messages = new StaticMessageSource();
+        messages.addMessage("common.title.404", spanish, "No encontrado");
+        messages.addMessage("common.RESOURCE_NOT_FOUND", spanish, " ");
+        messages.addMessage("common.fallback", spanish, "Solicitud fallida");
+        var headers = new HttpHeaders();
+        var result = new ApiProblemDetails(messages, languages).create(
+                HttpStatus.NOT_FOUND, CommonErrorCode.RESOURCE_NOT_FOUND, spanish, headers);
+        assertEquals("No encontrado", result.getTitle());
+        assertEquals("Solicitud fallida", result.getDetail());
+        assertEquals(spanish, headers.getContentLanguage());
+    }
+
+    @Test
     void missingTranslationSwitchesBothFieldsAndKeepsExistingHeaders() {
         var messages = new StaticMessageSource();
         messages.addMessage("common.title.404", spanish, "No encontrado");

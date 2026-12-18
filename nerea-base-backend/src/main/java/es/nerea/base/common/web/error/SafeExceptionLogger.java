@@ -15,34 +15,41 @@ import java.net.SocketTimeoutException;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class SafeExceptionLogger {
 
     private static final Logger log = LoggerFactory.getLogger(SafeExceptionLogger.class);
-    private static final List<String> FIELDS = List.of("userId", "username", "email");
+    private static final Pattern SENSITIVE = Pattern.compile(
+            "pass(word|wd|phrase)?|pwd|token|secret|credential|key|auth|cookie|session|bearer|jwt|pin",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern SQL_STATE = Pattern.compile("[0-9A-Z]{5}");
     private final LoggingProperties settings;
 
     public SafeExceptionLogger(LoggingProperties settings) {
         this.settings = settings;
     }
 
-    public void functional(BusinessException error, HttpStatusCode status) {
+    public void functional(BusinessException error, HttpStatusCode status, String... allowedFields) {
         if (log.isDebugEnabled()) {
-            log.debug("HTTP {} code={} {}", status.value(), error.getErrorCode().value(), context(error.getContext()));
+            log.debug("HTTP {} code={} {}", status.value(), error.getErrorCode().value(),
+                    context(error.getContext(), allowedFields));
         }
     }
 
-    String context(Map<String, Object> values) {
+    String context(Map<String, Object> values, String... allowedFields) {
         if (settings.contextPolicy() == LoggingProperties.ContextPolicy.OMITTED) {
             return "";
         }
         var result = new StringJoiner(" ");
-        for (String key : FIELDS) {
+        for (String key : allowedFields) {
+            if (!key.matches("[a-zA-Z][a-zA-Z0-9]*") || SENSITIVE.matcher(key).find()) {
+                continue;
+            }
             Object value = values.get(key);
             if (!(value instanceof String || value instanceof UUID)) {
                 continue;
@@ -73,18 +80,11 @@ public final class SafeExceptionLogger {
         return trace.toString();
     }
 
-    // Return only reviewed literals. Driver text can include SQL, parameters or connection details.
+    // Driver text can include SQL, parameters or connection details.
     private String safeDiagnostic(Throwable error) {
         if (error instanceof SQLException sql) {
-            return switch (sql.getSQLState()) {
-                case "08001" -> "SQLSTATE 08001: unable to establish connection";
-                case "08006" -> "SQLSTATE 08006: connection failure";
-                case "23503" -> "SQLSTATE 23503: foreign key violation";
-                case "23505" -> "SQLSTATE 23505: unique constraint violation";
-                case "40001" -> "SQLSTATE 40001: serialization failure";
-                case "40P01" -> "SQLSTATE 40P01: deadlock detected";
-                case null, default -> "";
-            };
+            String state = sql.getSQLState();
+            return state != null && SQL_STATE.matcher(state).matches() ? "SQLSTATE " + state : "";
         }
         if (error instanceof SocketTimeoutException && "Read timed out".equals(error.getMessage())) {
             return "Read timed out";

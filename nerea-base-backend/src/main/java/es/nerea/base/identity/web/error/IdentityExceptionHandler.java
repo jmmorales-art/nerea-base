@@ -28,7 +28,7 @@ public class IdentityExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ProblemDetail> userNotFound(UserNotFoundException exception, Locale locale) {
         HttpStatus status = HttpStatus.NOT_FOUND;
-        diagnostics.functional(exception, status);
+        diagnostics.functional(exception, status, "userId", "username", "email");
         var headers = new HttpHeaders();
         var body = problems.create(status, exception.getErrorCode(), locale, headers);
         return new ResponseEntity<>(body, headers, status);

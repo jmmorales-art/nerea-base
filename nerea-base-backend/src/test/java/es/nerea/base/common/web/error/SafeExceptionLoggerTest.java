@@ -34,13 +34,35 @@ class SafeExceptionLoggerTest {
     @EnumSource(ContextPolicy.class)
     void onlyApprovedScalarFieldsCanBeLogged(ContextPolicy policy) {
         var logger = new SafeExceptionLogger(new LoggingProperties(policy, StacktracePolicy.FULL));
-        String text = logger.context(input);
+        String text = logger.context(input, "username", "email", "password", "accessToken", "credentials", "secret");
         assertFalse(text.contains("hidden"));
         assertEquals(switch (policy) {
             case FULL -> "username=\" Sample ñ+\\n \"";
             case MASKED -> "username=\"***\"";
             case OMITTED -> "";
         }, text);
+    }
+
+    @Test
+    void acceptsOnlyExplicitModuleFields() {
+        var logger = new SafeExceptionLogger(new LoggingProperties(ContextPolicy.FULL, StacktracePolicy.FULL));
+        var values = Map.<String, Object>of("batchId", "sample", "apiKey", "hidden", "unknown", "hidden");
+        assertEquals("", logger.context(values));
+        assertEquals("batchId=\"sample\"", logger.context(values, "batchId", "apiKey"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(StacktracePolicy.class)
+    void handlesSqlStatesWithoutDriverMessages(StacktracePolicy policy) {
+        var logger = new SafeExceptionLogger(new LoggingProperties(ContextPolicy.OMITTED, policy));
+        for (String state : new String[] {"42P01", "ZZ991", "08006"}) {
+            String trace = logger.trace(new SQLException("private-marker", state));
+            assertEquals(policy == StacktracePolicy.FULL, trace.contains("SQLSTATE " + state));
+            assertFalse(trace.contains("private-marker"));
+        }
+        for (String state : new String[] {null, "", "42p01", "42P0", "42P01\n", "42P01 extra"}) {
+            assertFalse(logger.trace(new SQLException("private-marker", state)).contains("SQLSTATE"));
+        }
     }
 
     @Test
@@ -63,7 +85,7 @@ class SafeExceptionLoggerTest {
         error.addSuppressed(new SQLException("private"));
         String trace = logger.trace(error);
         boolean full = policy == StacktracePolicy.FULL;
-        assertEquals(full, trace.contains("SQLSTATE 23505: unique constraint violation"));
+        assertEquals(full, trace.contains("SQLSTATE 23505"));
         assertEquals(full, trace.contains("Connection refused"));
         assertEquals(full, trace.contains("Read timed out"));
         assertTrue(trace.contains("Caused by: java.net.ConnectException"));
