@@ -39,9 +39,9 @@ Phases 1.1 through 1.3 are implemented. [Local development](local-development.md
 
 ## Test and build status
 
-Phase 1.1 verified the authorized local V1 initialization and restart. The final Phase 1.2 and 1.3 review reproduced and fixed the annotated 404 becoming 500 and the incorrect 409 classification. The 74 unit and MVC tests passed with Java 25, German JVM defaults and dynamic agent loading disabled. Maven packaged the backend offline. This review used no database, integration tests or remote provider.
+Phase 1.1 verified the authorized local V1 initialization and restart. The Phase 1.2 and 1.3 review reproduced and fixed the annotated 404 becoming 500 and the incorrect 409 classification. After the logging security review, 83 unit and MVC tests passed with Java 25, German JVM defaults and dynamic agent loading disabled. Maven packaged the backend offline. This review used no database, integration tests or remote provider.
 
-The HTTP fallback preserves declared statuses and prefers generic text in the requested language before changing locale. Modules explicitly authorize diagnostic fields per call. FULL includes format-checked SQLSTATE codes without driver text. SANITIZED omits SQLSTATE. See [local diagnostics](local-development.md).
+The HTTP fallback preserves declared statuses and prefers generic text in the requested language before changing locale. The permanent logging rule applies even in FULL. An authorized context field permits metadata only. FULL traces include format-checked SQLSTATE codes without driver text. SANITIZED omits SQLSTATE. The general console suppresses free text and automatic stack traces. See [console security and external limitations](local-development.md#console-security-boundary).
 
 ## Next recommended task
 

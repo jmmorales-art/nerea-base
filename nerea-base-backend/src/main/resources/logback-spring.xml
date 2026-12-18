@@ -1,0 +1,19 @@
+<configuration>
+    <!-- A log level change must never enable arbitrary messages or automatic exception rendering. -->
+    <appender name="METADATA" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{ISO8601} %-5level %class.%method%n%nopex</pattern>
+        </encoder>
+    </appender>
+    <appender name="DIAGNOSTICS" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{ISO8601} %-5level %msg%n%nopex</pattern>
+        </encoder>
+    </appender>
+    <logger name="es.nerea.base.common.web.error.SafeExceptionLogger" additivity="false">
+        <appender-ref ref="DIAGNOSTICS"/>
+    </logger>
+    <root level="INFO">
+        <appender-ref ref="METADATA"/>
+    </root>
+</configuration>

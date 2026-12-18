@@ -8,7 +8,14 @@ spring:
   application:
     name: nerea-base-backend
 
+  http:
+    log-request-details: false
+  mvc:
+    log-request-details: false
+    log-resolved-exception: false
+
   jpa:
+    show-sql: false
     open-in-view: false
     hibernate:
       ddl-auto: validate
@@ -22,6 +29,21 @@ spring:
   sql:
     init:
       mode: never
+
+server:
+  tomcat:
+    accesslog:
+      enabled: false
+
+logging:
+  level:
+    org.hibernate.SQL: "OFF"
+    org.hibernate.orm.jdbc.bind: "OFF"
+    org.hibernate.orm.jdbc.extract: "OFF"
+    org.springframework.jdbc: "OFF"
+    org.postgresql: "OFF"
+    com.zaxxer.hikari: "OFF"
+    org.flywaydb: "OFF"
 
 nerea:
   i18n:

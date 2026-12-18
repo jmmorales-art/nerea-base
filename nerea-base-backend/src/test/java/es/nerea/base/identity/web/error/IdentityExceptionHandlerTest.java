@@ -52,7 +52,8 @@ class IdentityExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"))
                 .andExpect(jsonPath("$.context").doesNotExist())
                 .andExpect(content().string(not(containsString("private-marker"))));
-        org.junit.jupiter.api.Assertions.assertTrue(output.getAll().contains("email=\"private-marker\""));
+        org.junit.jupiter.api.Assertions.assertTrue(output.getAll().contains("email=\"text,blank=false"));
+        org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains("private-marker"));
         org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains("UserNotFoundException"));
     }
 

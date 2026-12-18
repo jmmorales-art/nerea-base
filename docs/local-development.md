@@ -138,7 +138,7 @@ Restart the application or rerun the tests after a change.
 | spring.messages.encoding | UTF-8 | Translation file encoding |
 | spring.messages.fallback-to-system-locale | false | Prevent host locale fallback |
 | spring.messages.use-code-as-default-message | false | Keep unresolved keys private |
-| nerea.logging.context-policy | MASKED | FULL prints allowed values, MASKED replaces values with ***, OMITTED excludes all context |
+| nerea.logging.context-policy | MASKED | FULL describes field shape, MASKED prints a fixed mask, OMITTED excludes all context |
 | nerea.logging.stacktrace-policy | SANITIZED | FULL or SANITIZED controls technical diagnostics |
 | logging.level.es.nerea.base.common.web.error.SafeExceptionLogger | inherited | DEBUG in local and test enables functional diagnostics. ERROR limits output to technical failures |
 
@@ -157,15 +157,52 @@ passes explicit field names to SafeExceptionLogger.functional. For example,
 that call. Omitting field names excludes all context. Use reviewed constants,
 never request keys. Only String and UUID values are eligible. The logger
 rejects invalid names and reserved secret-related names even in FULL.
-FULL quotes fields and escapes line breaks, tabs, quotes and backslashes so
-spaces remain visible. Never put secrets into allowed fields. Unknown keys
-and nested objects are excluded. Test each module's policy before adding fields.
-External library logging has its own policies.
+FULL reports whether text is blank or has outer whitespace, or whether the
+value is a UUID. It never prints the input, even for an approved field. This
+also protects credentials mistakenly entered as a username. Never put secrets
+in the context. Unknown keys and nested objects are excluded. Test each
+module's policy before adding fields.
+
+### Console security boundary
+
+The permanent rule in AGENTS.md applies to every profile and level.
+The application uses the existing Logback console implementation configured
+in src/main/resources/logback-spring.xml. General events show time, level and
+caller only. Their messages, arguments, MDC, thread names and automatic
+throwable text are omitted even at TRACE. This intentionally reduces detail
+for startup and dependency failures. Only SafeExceptionLogger has a dedicated
+non-additive console channel with reviewed text. Reserve its logger name for
+that class. Never add raw messages or throwable arguments to it.
+
+In application.yaml, spring.jpa.show-sql is false because Hibernate can write
+directly to stdout. Hibernate SQL, bind and extraction categories, Spring JDBC,
+PostgreSQL, Hikari and Flyway loggers are OFF. Spring HTTP and MVC request
+details, resolved exception logging and Tomcat access logs are disabled.
+Pass connection credentials separately from the JDBC URL. Never embed secrets
+in URLs, paths, command arguments, configuration dumps or exception messages.
+User and UserEntity retain identity-only Object.toString(). Test new DTOs,
+generated methods and exception types for accidental disclosure.
+
+This boundary applies after the project's logging system initializes. It
+cannot control direct stdout/stderr writes, pre-initialization failures, other
+logging backends, custom appenders, environment overrides, JVM diagnostics,
+IDE and test failure reports, proxies, access logs outside the application,
+database server logs, agents or external collectors. Secure these separately.
+Do not enable request dumps, SQL tracing or configuration export in them.
+Test only with synthetic data. Review the effective deployment configuration
+before use. Keep class names, method names, diagnostic keys and error codes
+static and free of user data. Never synthesize stack metadata from inputs.
+
+Run LoggingSecurityTest in IntelliJ to check all six policy combinations and
+the general console at TRACE through ERROR. LoggingPropertiesTest checks the
+base configuration without starting a datasource.
 
 ### Technical trace policies
 
-Both modes write one ERROR event with status, code, route pattern, exception
-types, every available stack frame, causes and suppressed exceptions. Repeated
+Both modes write one ERROR event with status, code, handler method, exception
+types, stack frames, causes and suppressed exceptions. Frames retain Java
+class, method and line number. File, module and loader labels are omitted.
+Nonstandard frame names use a placeholder. Repeated
 throwables are marked once to break cycles. The context setting applies only
 to functional DEBUG events. Technical traces never include the context map.
 
@@ -183,9 +220,8 @@ to functional DEBUG events. Technical traces never include the context map.
 SafeExceptionLogger.safeDiagnostic returns reviewed text or validated codes. Extend it only
 with reviewed type and value pairs and negative tests with secret-bearing
 variants. Passing a raw Throwable to SLF4J would expose arbitrary nested
-messages. Regex redaction cannot reliably identify unknown secrets. Neither
-policy detects a secret mistakenly used as a username or embedded in custom
-stack frame metadata. Keep credentials and real data out of test fixtures.
+messages. Regex redaction cannot reliably identify unknown secrets. Keep
+credentials and real data out of test fixtures.
 Run SafeExceptionLoggerTest.onlyFullIncludesReviewedDiagnostics in IntelliJ
 and compare both parameterized runs at the safeDiagnostic breakpoint.
 

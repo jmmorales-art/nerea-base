@@ -131,6 +131,24 @@ We prefer simple solutions when they are sufficient and introduce additional inf
 
 ## Error boundaries and diagnostics
 
+### Permanent security invariant
+
+Passwords, password hashes, tokens, credentials, private keys and other secrets
+must never appear in logs. This takes precedence over every environment,
+logging level, context policy and stack trace policy, including FULL.
+Treat request data, SQL parameters, connection settings, exception messages,
+causes, suppressed exceptions and object representations as untrusted.
+Keep sensitive fields out of toString(), including generated record methods.
+Never pass whole objects, raw context or throwables to a logging call.
+Use synthetic regression fixtures across all policies when changing diagnostics.
+
+The project console exposes only event metadata for general loggers.
+SafeExceptionLogger is the sole channel for reviewed diagnostic text.
+Positive selection avoids trying to infer whether arbitrary text is a secret.
+See [operational limits](local-development.md#console-security-boundary).
+
+### Application and web boundaries
+
 Application exceptions use a shared Java-only BusinessException with a module
 ErrorCode and optional immutable map structure. Concrete exceptions preserve
 meaning across adapters. Explicit public values avoid coupling clients to Java

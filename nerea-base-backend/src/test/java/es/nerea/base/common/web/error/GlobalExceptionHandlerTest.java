@@ -203,8 +203,10 @@ class GlobalExceptionHandlerTest {
     @ExtendWith(OutputCaptureExtension.class)
     void protectsResponseAndLogs(CapturedOutput output) throws Exception {
         problem(mvc.perform(post("/test/body?token=private-marker")
+                .header("Authorization", "Bearer private-marker")
+                .header("Cookie", "session=private-marker")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"key\":\"private-marker\"}")), 500, "INTERNAL_ERROR")
+                .content("{\"password\":\"private-marker\"}")), 500, "INTERNAL_ERROR")
                 .andExpect(jsonPath("$.exception").doesNotExist())
                 .andExpect(jsonPath("$.trace").doesNotExist())
                 .andExpect(jsonPath("$.stackTrace").doesNotExist())
@@ -212,7 +214,7 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.rejectedValue").doesNotExist())
                 .andExpect(content().string(not(containsString("IllegalStateException"))));
         assertTrue(output.getAll().contains("code=INTERNAL_ERROR exception=java.lang.IllegalStateException"));
-        assertTrue(output.getAll().contains("route=/test/body"));
+        assertTrue(output.getAll().contains("handler=body"));
         assertFalse(output.getAll().contains("private-marker"));
     }
 }

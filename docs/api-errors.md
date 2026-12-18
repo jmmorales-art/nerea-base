@@ -53,7 +53,8 @@ out of paths. The old timestamp, message, error and path fields are retired.
    for getMessage(). Use immutable scalar values. The snapshot is shallow and
    rejects null keys and values. Never store passwords, credentials or tokens.
 2. Spring evaluates advice in ascending order. Identity at order 0 maps this
-   exception to 404 and emits a single functional diagnostic at DEBUG. The
+   exception to 404 and emits a single functional diagnostic at DEBUG.
+   Even FULL reports only approved field metadata. The
    lowest-precedence global advice handles MVC exceptions and unexpected failures.
    The standard MVC handler processes ResponseStatusException. The fallback
    checks merged @ResponseStatus metadata on the exception class, including

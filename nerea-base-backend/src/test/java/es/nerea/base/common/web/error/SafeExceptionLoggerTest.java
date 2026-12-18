@@ -37,7 +37,7 @@ class SafeExceptionLoggerTest {
         String text = logger.context(input, "username", "email", "password", "accessToken", "credentials", "secret");
         assertFalse(text.contains("hidden"));
         assertEquals(switch (policy) {
-            case FULL -> "username=\" Sample ñ+\\n \"";
+            case FULL -> "username=\"text,blank=false,outerWhitespace=true\"";
             case MASKED -> "username=\"***\"";
             case OMITTED -> "";
         }, text);
@@ -48,7 +48,7 @@ class SafeExceptionLoggerTest {
         var logger = new SafeExceptionLogger(new LoggingProperties(ContextPolicy.FULL, StacktracePolicy.FULL));
         var values = Map.<String, Object>of("batchId", "sample", "apiKey", "hidden", "unknown", "hidden");
         assertEquals("", logger.context(values));
-        assertEquals("batchId=\"sample\"", logger.context(values, "batchId", "apiKey"));
+        assertEquals("batchId=\"text,blank=false,outerWhitespace=false\"", logger.context(values, "batchId", "apiKey"));
     }
 
     @ParameterizedTest
@@ -108,7 +108,7 @@ class SafeExceptionLoggerTest {
         assertTrue(trace.contains("[already visited]"));
         assertFalse(trace.contains("hidden"));
         for (StackTraceElement frame : root.getStackTrace()) {
-            assertTrue(trace.contains(frame.toString()));
+            assertTrue(trace.contains(frame.getClassName() + "." + frame.getMethodName() + ":" + frame.getLineNumber()));
         }
     }
 }

@@ -44,6 +44,9 @@ Do not change technology versions or introduce dependencies without justificatio
 
 - Never store plaintext passwords.
 - Never expose credentials or secrets.
+- Never log passwords, password hashes, tokens, credentials, private keys or other secrets. This rule overrides every profile, log level and diagnostic policy, including FULL.
+- Log only reviewed metadata. Never log raw request data, headers, connection strings, SQL parameters, arbitrary exception messages, causes, suppressed messages, context values or object dumps. Keep secrets out of toString() and generated representations.
+- Preserve the console safeguards and test changes with synthetic canaries across all logging policies. Never use real credentials in tests, commands or reports.
 - Externalize environment-specific configuration.
 - Do not connect to Supabase or execute database migrations without explicit authorization.
 - Do not modify previously applied Flyway migrations.

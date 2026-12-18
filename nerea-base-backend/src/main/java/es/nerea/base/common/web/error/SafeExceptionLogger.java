@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
 import java.net.ConnectException;
@@ -25,9 +26,10 @@ public final class SafeExceptionLogger {
 
     private static final Logger log = LoggerFactory.getLogger(SafeExceptionLogger.class);
     private static final Pattern SENSITIVE = Pattern.compile(
-            "pass(word|wd|phrase)?|pwd|token|secret|credential|key|auth|cookie|session|bearer|jwt|pin",
+            "pass|pwd|hash|token|secret|credential|key|auth|cookie|session|bearer|jwt|pin",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern SQL_STATE = Pattern.compile("[0-9A-Z]{5}");
+    private static final Pattern JAVA_NAME = Pattern.compile("[a-zA-Z0-9_.$<>]+");
     private final LoggingProperties settings;
 
     public SafeExceptionLogger(LoggingProperties settings) {
@@ -55,23 +57,26 @@ public final class SafeExceptionLogger {
                 continue;
             }
             String text = settings.contextPolicy() == LoggingProperties.ContextPolicy.FULL
-                    ? escape(value.toString()) : "***";
+                    ? describe(value) : "***";
             result.add(key + "=\"" + text + "\"");
         }
         return result.toString();
     }
 
-    private String escape(String text) {
-        return text.replace("\\", "\\\\").replace("\"", "\\\"")
-                .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t")
-                .replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", "?");
+    // A user can paste a credential into any field, including an approved one.
+    private String describe(Object value) {
+        if (value instanceof String text) {
+            return "text,blank=" + text.isBlank() + ",outerWhitespace=" + !text.equals(text.strip());
+        }
+        return "uuid";
     }
 
     public void technical(Exception ex, HttpStatusCode status, ErrorCode code, WebRequest request) {
-        Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,
+        Object handler = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
                 RequestAttributes.SCOPE_REQUEST);
-        log.error("HTTP {} code={} exception={} route={}\n{}", status.value(), code.value(),
-                ex.getClass().getName(), route, trace(ex));
+        String operation = handler instanceof HandlerMethod method ? method.getMethod().getName() : "unknown";
+        log.error("HTTP {} code={} exception={} handler={}\n{}", status.value(), code.value(),
+                ex.getClass().getName(), operation, trace(ex));
     }
 
     String trace(Throwable error) {
@@ -109,7 +114,14 @@ public final class SafeExceptionLogger {
         }
         trace.append('\n');
         for (StackTraceElement frame : error.getStackTrace()) {
-            trace.append("\tat ").append(frame).append('\n');
+            // File, module and class loader labels may contain externally supplied text.
+            if (JAVA_NAME.matcher(frame.getClassName()).matches()
+                    && JAVA_NAME.matcher(frame.getMethodName()).matches()) {
+                trace.append("\tat ").append(frame.getClassName()).append('.')
+                        .append(frame.getMethodName()).append(':').append(frame.getLineNumber()).append('\n');
+            } else {
+                trace.append("\tat [unavailable]\n");
+            }
         }
         for (Throwable suppressed : error.getSuppressed()) {
             trace.append("Suppressed: ");
