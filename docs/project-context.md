@@ -2,7 +2,7 @@
 
 ## Current project status
 
-The repository is in early backend development on the `develop` branch. The current working tree includes local changes for the initial Identity implementation and database configuration. The backend is a single Maven module. The approved [roadmap](roadmap.md) defines the sequence for expanding the reusable foundation.
+The repository is in early backend development on the `develop` branch. The backend is a single Maven module. The approved [roadmap](roadmap.md) defines the sequence for expanding the reusable foundation.
 
 ## Implemented capabilities
 
@@ -14,12 +14,11 @@ The repository is in early backend development on the `develop` branch. The curr
 
 ## Current development phase
 
-Phase 1, backend stabilization and test isolation, is the next implementation phase. Initial Identity persistence code is already present in the working tree. Identity management and security remain pending.
+Phase 1.1 is implemented. [Local development](local-development.md) uses PostgreSQL 17.12 Bookworm in Docker Compose with a persistent volume and loopback port. IntelliJ and Compose share the ignored root .env. Spring uses explicit local, test and prod profiles. Flyway is opt-in and Hibernate validates the schema. Supabase remains an optional remote provider. Identity management and security remain pending.
 
 ## Pending tasks
 
-- Externalize the database endpoint and account settings, and define profiles for local development, tests, and deployment.
-- Create database-free tests and choose an isolated PostgreSQL integration test strategy. Docker and Testcontainers are options subject to approval of any new dependencies.
+- Expand database-free unit and HTTP tests. Testcontainers and integration test execution remain pending separate approval.
 - Correct HTTP error handling and introduce basic CI for the Maven build and database-free tests.
 - Consolidate Identity boundaries, add management workflows and password hashing, and document REST contracts with OpenAPI before Angular integration.
 - Implement Spring Security, audit, the Angular frontend, file management, notifications, and Docker packaging and release automation in the roadmap order.
@@ -34,14 +33,14 @@ Phase 1, backend stabilization and test isolation, is the next implementation ph
 
 ## Known technical issues
 
-- The default configuration targets Supabase and enables Flyway. The context test has no dedicated test profile, so it can inherit the remote datasource configuration.
+- The full context IT remains disabled until an isolated PostgreSQL instance is available. Remote PostgreSQL version parity is unverified.
 - The catch-all exception handler returns an error payload containing status 500 and the raw exception message without explicitly setting the HTTP response status.
 - `UserService` depends directly on JPA persistence types, and its save path does not enforce password hashing. Keep credential-writing APIs pending until hashing is enforced.
 
 ## Test and build status
 
-The source tree contains one `@SpringBootTest` context-loading test. No build, tests, or database migrations were run for this checkpoint, and Supabase was not accessed. Current build and test results remain unverified for the working tree.
+Maven package succeeded on JDK 25 with one passing HTTP slice test. The authorized local startup applied V1 once to an empty database. After a PostgreSQL restart the five Identity tables and Flyway history persisted. Hibernate validation and GET /api/health succeeded on both starts. No integration suite ran and Supabase was not accessed.
 
 ## Next recommended task
 
-Propose the Phase 1 configuration and test split for approval. Remove the remote database target from the default test path, make the first HTTP tests run without a database, and select an isolated PostgreSQL strategy before wiring persistence tests into CI.
+Extend database-free tests and correct HTTP error handling. Plan basic CI and request approval before adding Testcontainers or enabling persistence tests.

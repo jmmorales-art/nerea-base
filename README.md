@@ -72,10 +72,18 @@ The project will progressively evolve towards a structure similar to:
 nerea-base/
 ├── nerea-base-backend/
 ├── nerea-base-frontend/
-├── docker/
+├── compose.yaml
 ├── docs/
 └── README.md
 ```
+
+## Local development
+
+Use JDK 25 and Docker Compose v2. Follow the [local setup guide](docs/local-development.md)
+to create the root .env, start PostgreSQL and authorize schema initialization.
+For subsequent starts, run `docker compose up -d --wait postgres` and launch
+the backend from IntelliJ with the local profile and repository root as the
+working directory. Stop the backend and run `docker compose stop postgres`.
 
 ## Development
 
@@ -101,4 +109,4 @@ The current version contains the initial Spring Boot backend with:
 * Spring MVC
 * Spring Boot Actuator
 * Basic health endpoint
-* Initial application test
+* Database-free HTTP health test and local PostgreSQL 17 infrastructure

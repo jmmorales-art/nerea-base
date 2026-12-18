@@ -6,19 +6,22 @@ Nerea Base provides a reusable technical foundation for independent applications
 
 | Area | Present in the working tree | Pending |
 |---|---|---|
-| Backend | Java 25, Maven Wrapper, Spring Boot 4.1.1, Spring MVC, Actuator, and the health endpoint | Isolated configuration and tests, reliable HTTP error responses, basic CI |
+| Backend | Java 25, Maven Wrapper, Spring Boot 4.1.1, Spring MVC, Actuator, and the health endpoint | Reliable HTTP error responses, basic CI |
 | Persistence | PostgreSQL and Flyway configuration, Hibernate schema validation, and an initial identity migration | Isolated migration verification and explicit transaction boundaries |
 | Identity | Domain objects, JPA entities, repositories, mappers, and a user lookup and save service | Application ports, management APIs, assignment workflows, and enforced password hashing |
-| Tests | One Spring Boot context-loading test | Isolated unit, HTTP, and persistence coverage, followed by end-to-end coverage where appropriate |
+| Tests | Database-free HTTP health test and disabled context IT | Isolated unit, HTTP, and persistence coverage, followed by end-to-end coverage where appropriate |
 | Other capabilities | Planned in project documentation | OpenAPI, Spring Security, audit, Angular, file management, notifications, and release automation |
 
-This baseline reflects source inspection, including local changes. Runtime behavior, build and test results, and migration execution remain unverified. See [Project Context](project-context.md) for the current development checkpoint.
+See [Project Context](project-context.md) for verified results and pending work.
 
 ## Phase 1 — Backend stabilization and test isolation
 
-- **Tasks.** Externalize the database endpoint and credentials and define local, test, and deployed configuration. Separate database-free unit and HTTP tests from PostgreSQL persistence tests. Evaluate Docker and Testcontainers as options for disposable PostgreSQL and obtain approval before adding dependencies. Return explicit HTTP status codes and stable error bodies and keep internal exception details in server logs. Document test commands and introduce basic CI for the Maven build and database-free tests. Add the isolated persistence suite to CI once the strategy and migration execution are authorized.
-- **Dependencies.** Existing Maven Wrapper, backend, and Flyway scripts. Selection of the PostgreSQL isolation strategy, approval of any new dependencies and migration execution, and a CI runner.
-- **Acceptance criteria.** The default test command and basic CI run without deployment credentials or access to Supabase. Authorized persistence tests target only disposable PostgreSQL and verify Flyway plus Hibernate validation. HTTP tests verify health, a representative client error, and a sanitized response with HTTP status 500.
+- **1.1 Local infrastructure (implemented).** Run PostgreSQL 17 with root Compose, loopback publishing, a health check and persistent storage. Share one ignored .env with IntelliJ. Keep local, test and prod configuration separate. Require explicit migration authorization.
+- **1.2 Database-free tests (started).** Keep HTTP tests independent of persistence and expand unit coverage.
+- **1.3 HTTP errors.** Return explicit HTTP status codes and stable error bodies and keep internal exception details in server logs.
+- **1.4 CI and integration (pending).** Evaluate Testcontainers for isolated PostgreSQL and obtain dependency approval before enabling the context IT. Document test commands and introduce basic CI for the Maven build and database-free tests. Add the isolated persistence suite to CI once the strategy and migration execution are authorized.
+- **Dependencies.** Existing Maven Wrapper, backend, and Flyway scripts. Approval of any new dependencies and migration execution, and a CI runner.
+- **Acceptance criteria.** Local Compose reaches healthy status and retains data across restarts. The default test command and basic CI run without deployment credentials or access to Supabase. Authorized persistence tests target only disposable PostgreSQL and verify Flyway plus Hibernate validation. HTTP tests verify health, a representative client error, and a sanitized response with HTTP status 500.
 
 ## Phase 2 — Hexagonal architecture consolidation
 
@@ -62,11 +65,11 @@ This baseline reflects source inspection, including local changes. Runtime behav
 - **Dependencies.** Phase 2 for module boundaries and adapters. Capabilities that trigger notifications supply their own events or use cases. Approve the initial channel and provider before integration. Phase 7 is needed only if attachments enter scope.
 - **Acceptance criteria.** Tests with a fake provider cover template rendering, duplicate requests, transient failures, retry exhaustion, and delivery status. A failed provider call leaves a recoverable state. Tests complete without sending external messages.
 
-## Phase 9 — Docker and CI/CD
+## Phase 9 — Application containerization and CI/CD
 
-- **Tasks.** Create reproducible backend and frontend images and a local Docker Compose example with PostgreSQL. Extend the basic CI pipeline with frontend checks, image builds, and versioned artifact publishing from approved refs. Define how deployments receive secrets and run authorized migrations. Document deployment verification and rollback.
+- **Tasks.** Create reproducible backend and frontend images and optionally extend the Phase 1 Compose setup. Extend the basic CI pipeline with frontend checks, image builds, and versioned artifact publishing from approved refs. Define how deployments receive secrets and run authorized migrations. Document deployment verification and rollback.
 - **Dependencies.** Phase 1 CI and test isolation, Phase 6 frontend build, and the runtime configuration contracts for the capabilities included in a release. Approve the registry and deployment targets separately.
-- **Acceptance criteria.** CI passes from a clean checkout without production credentials. The local Compose example reaches healthy status using local configuration. Release artifacts are traceable to a commit, and deployment instructions cover migration approval, verification, and rollback. Derived applications can deploy the components independently.
+- **Acceptance criteria.** CI passes from a clean checkout without production credentials. Release artifacts are traceable to a commit, and deployment instructions cover migration approval, verification, and rollback. Derived applications can deploy the components independently.
 
 ## Optional future capabilities
 
