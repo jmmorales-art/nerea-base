@@ -1,12 +1,20 @@
 spring:
   application:
     name: nerea-base-backend
+
   datasource:
     url: jdbc:postgresql://aws-1-eu-west-1.pooler.supabase.com:5432/postgres
     username: postgres.wlkuitffobytwydrsfot
     password: ${DB_PASSWORD}
+
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 nerea:
   app:
     name: Nerea Base
