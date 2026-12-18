@@ -9,3 +9,12 @@ spring:
 
   flyway:
     enabled: ${LOCAL_FLYWAY_ENABLED:false}
+
+nerea:
+  logging:
+    context-policy: FULL
+    stacktrace-policy: FULL
+
+logging:
+  level:
+    es.nerea.base.common.web.error.SafeExceptionLogger: DEBUG

@@ -127,3 +127,28 @@ The appropriate model should be selected according to the actual requirements of
 Architecture should serve the application.
 
 We prefer simple solutions when they are sufficient and introduce additional infrastructure only when there is a clear technical or business reason to do so.
+
+
+## Error boundaries and diagnostics
+
+Application exceptions use a shared Java-only BusinessException with a module
+ErrorCode and optional immutable map structure. Concrete exceptions preserve
+meaning across adapters. Explicit public values avoid coupling clients to Java
+enum names. HTTP status and presentation belong to web advice. Specific module
+advice precedes the global MVC fallback, keeping common code independent of
+Identity. RFC 9457 and a small shared renderer replace a proprietary DTO.
+
+Spring MessageSource resolves title and detail at the HTTP boundary. Module
+bundles and typed configuration keep translations outside domain code and
+avoid a deployment's operating system locale. Context is internal diagnostic
+data. Its presence never authorizes publication or logging. An explicit field
+allowlist and profile policies limit console output. Arbitrary throwable messages
+may contain secrets, so logging the original throwable bypasses protection.
+
+Production planning should evaluate separate general and error log files,
+retention and access controls. This is a future decision. Current logging
+uses the existing console with no file appenders, rotation or compression.
+FULL permits exact reviewed diagnostics and known SQLSTATE summaries.
+SANITIZED keeps stack frames and causes without messages. The two trace
+policies are independent of context visibility and REST language.
+See [HTTP errors](api-errors.md) and [configuration](local-development.md).

@@ -109,4 +109,10 @@ The current version contains the initial Spring Boot backend with:
 * Spring MVC
 * Spring Boot Actuator
 * Basic health endpoint
-* Database-free HTTP health test and local PostgreSQL 17 infrastructure
+* Database-free unit and HTTP tests and local PostgreSQL 17 infrastructure
+* [Localized RFC 9457 error contract and extension guide](docs/api-errors.md)
+* [Language preferences and console diagnostics](docs/local-development.md#language-and-diagnostics-settings)
+
+Errors default to Spanish. Send `Accept-Language: en` for English. Clients
+can use stable codes independently of translations. Use only synthetic data
+with local and test FULL logging.

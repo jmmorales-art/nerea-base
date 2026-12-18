@@ -6,10 +6,10 @@ Nerea Base provides a reusable technical foundation for independent applications
 
 | Area | Present in the working tree | Pending |
 |---|---|---|
-| Backend | Java 25, Maven Wrapper, Spring Boot 4.1.1, Spring MVC, Actuator, and the health endpoint | Reliable HTTP error responses, basic CI |
+| Backend | Java 25, Maven Wrapper, Spring Boot 4.1.1, Spring MVC, Actuator, and the health endpoint | Basic CI |
 | Persistence | PostgreSQL and Flyway configuration, Hibernate schema validation, and an initial identity migration | Isolated migration verification and explicit transaction boundaries |
 | Identity | Domain objects, JPA entities, repositories, mappers, and a user lookup and save service | Application ports, management APIs, assignment workflows, and enforced password hashing |
-| Tests | Database-free HTTP health test and disabled context IT | Isolated unit, HTTP, and persistence coverage, followed by end-to-end coverage where appropriate |
+| Tests | Database-free mapper, lookup and HTTP tests, disabled context IT | Isolated persistence coverage, followed by end-to-end coverage where appropriate |
 | Other capabilities | Planned in project documentation | OpenAPI, Spring Security, audit, Angular, file management, notifications, and release automation |
 
 See [Project Context](project-context.md) for verified results and pending work.
@@ -17,8 +17,8 @@ See [Project Context](project-context.md) for verified results and pending work.
 ## Phase 1 — Backend stabilization and test isolation
 
 - **1.1 Local infrastructure (implemented).** Run PostgreSQL 17 with root Compose, loopback publishing, a health check and persistent storage. Share one ignored .env with IntelliJ. Keep local, test and prod configuration separate. Require explicit migration authorization.
-- **1.2 Database-free tests (started).** Keep HTTP tests independent of persistence and expand unit coverage.
-- **1.3 HTTP errors.** Return explicit HTTP status codes and stable error bodies and keep internal exception details in server logs.
+- **1.2 Database-free tests (implemented).** JUnit covers Identity mappings and lookups. MockMvc tests cover health and error responses independently of persistence.
+- **1.3 HTTP errors (implemented).** [RFC 9457 responses](api-errors.md) preserve HTTP status and MVC headers. Identity handles missing users before the global fallback. Typed configuration controls language selection and console diagnostics. Module codes stay stable across translations.
 - **1.4 CI and integration (pending).** Evaluate Testcontainers for isolated PostgreSQL and obtain dependency approval before enabling the context IT. Document test commands and introduce basic CI for the Maven build and database-free tests. Add the isolated persistence suite to CI once the strategy and migration execution are authorized.
 - **Dependencies.** Existing Maven Wrapper, backend, and Flyway scripts. Approval of any new dependencies and migration execution, and a CI runner.
 - **Acceptance criteria.** Local Compose reaches healthy status and retains data across restarts. The default test command and basic CI run without deployment credentials or access to Supabase. Authorized persistence tests target only disposable PostgreSQL and verify Flyway plus Hibernate validation. HTTP tests verify health, a representative client error, and a sanitized response with HTTP status 500.
@@ -66,6 +66,8 @@ See [Project Context](project-context.md) for verified results and pending work.
 - **Acceptance criteria.** Tests with a fake provider cover template rendering, duplicate requests, transient failures, retry exhaustion, and delivery status. A failed provider call leaves a recoverable state. Tests complete without sending external messages.
 
 ## Phase 9 — Application containerization and CI/CD
+
+Future deployment decision: evaluate separate general and error log files, access controls and retention. Current diagnostics use the console.
 
 - **Tasks.** Create reproducible backend and frontend images and optionally extend the Phase 1 Compose setup. Extend the basic CI pipeline with frontend checks, image builds, and versioned artifact publishing from approved refs. Define how deployments receive secrets and run authorized migrations. Document deployment verification and rollback.
 - **Dependencies.** Phase 1 CI and test isolation, Phase 6 frontend build, and the runtime configuration contracts for the capabilities included in a release. Approve the registry and deployment targets separately.

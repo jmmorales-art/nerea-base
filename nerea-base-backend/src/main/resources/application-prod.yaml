@@ -6,3 +6,8 @@ spring:
 
   flyway:
     enabled: ${DB_MIGRATIONS_ENABLED:false}
+
+nerea:
+  logging:
+    context-policy: MASKED
+    stacktrace-policy: SANITIZED

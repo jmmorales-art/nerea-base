@@ -1,4 +1,10 @@
 spring:
+  messages:
+    basename: i18n/common/messages,i18n/identity/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    use-code-as-default-message: false
+
   application:
     name: nerea-base-backend
 
@@ -18,6 +24,14 @@ spring:
       mode: never
 
 nerea:
+  i18n:
+    default-locale: es
+    supported-locales:
+      - es
+      - en
+  logging:
+    context-policy: MASKED
+    stacktrace-policy: SANITIZED
   app:
     name: Nerea Base
     version: 0.1.0

@@ -93,3 +93,102 @@ Expect UP. Stop Java with Ctrl+C. Stop PostgreSQL with
 The HTTP slice runs without Docker, deployment credentials or a database.
 The full context IT remains disabled pending Testcontainers and explicit
 approval for integration tests on disposable PostgreSQL.
+
+
+## Running a single test
+
+Use JDK 25 and import the Maven project in IntelliJ. Open a class under
+src/test/java, click the green gutter icon beside the class or a @Test method,
+and select Run or Debug. Use the JUnit runner. No application profile,
+.env file or running service is required. After moving packages, rebuild
+the module if stale classes cause duplicate bean names.
+
+From the repository root in PowerShell, select a class or a method.
+
+```powershell
+.\nerea-base-backend\mvnw.cmd -f .\nerea-base-backend\pom.xml "-Dtest=UserServiceTest" test
+.\nerea-base-backend\mvnw.cmd -f .\nerea-base-backend\pom.xml "-Dtest=GlobalExceptionHandlerTest#returnsRealServerError" test
+```
+
+JUnit tests use in-memory objects and a mocked repository. @WebMvcTest loads
+only MVC components. @ActiveProfiles("test") selects test settings.
+HTTP 500 probes deliberately emit ERROR diagnostics. Check the JUnit summary.
+See the [HTTP error guide](api-errors.md) for the contract and precedence.
+
+Mockito reads two test-only extensions from src/test/resources/mockito-extensions.
+MockMaker selects mock-maker-subclass for interfaces and overridable methods.
+Final classes and methods, static methods and constructor mocking are unsupported.
+MemberAccessor selects member-accessor-reflection because the default module
+accessor still requests instrumentation on JDK 25. Reflection respects Java
+module access restrictions. Prefer public interfaces. To verify agent independence,
+run Maven test with `"-DargLine=-XX:-EnableDynamicAgentLoading"`.
+
+
+## Language and diagnostics settings
+
+Edit src/main/resources/application.yaml in the backend module. Profile YAML
+overrides individual values. The test override lives under src/test/resources.
+Restart the application or rerun the tests after a change.
+
+| Property | Default | Purpose and accepted settings |
+|---|---|---|
+| nerea.i18n.default-locale | es | Required member of supported-locales, used for unsupported or absent preferences and missing translations |
+| nerea.i18n.supported-locales | [es, en] | Non-empty list of locale tags with complete catalogs |
+| spring.messages.basename | i18n/common/messages,i18n/identity/messages | Comma-separated module bundle paths |
+| spring.messages.encoding | UTF-8 | Translation file encoding |
+| spring.messages.fallback-to-system-locale | false | Prevent host locale fallback |
+| spring.messages.use-code-as-default-message | false | Keep unresolved keys private |
+| nerea.logging.context-policy | MASKED | FULL prints allowed values, MASKED replaces values with ***, OMITTED excludes all context |
+| nerea.logging.stacktrace-policy | SANITIZED | FULL or SANITIZED controls technical diagnostics |
+| logging.level.es.nerea.base.common.web.error.SafeExceptionLogger | inherited | DEBUG in local and test enables functional diagnostics. ERROR limits output to technical failures |
+
+| Profile | Context | Stack trace |
+|---|---|---|
+| No override | MASKED | SANITIZED |
+| local | FULL | FULL |
+| test | FULL | FULL |
+| prod | MASKED | SANITIZED |
+
+Use FULL only with synthetic data in controlled environments. Before handling
+real data locally set both overrides to MASKED and SANITIZED respectively.
+Only userId, username and email with string or UUID values are eligible.
+FULL quotes fields and escapes line breaks, tabs, quotes and backslashes so
+spaces remain visible. Never put secrets into allowed fields. Unknown keys
+and nested objects are excluded. Review SafeExceptionLogger.FIELDS and
+its tests before adding fields. External library logging has its own policies.
+
+### Technical trace policies
+
+Both modes write one ERROR event with status, code, route pattern, exception
+types, every available stack frame, causes and suppressed exceptions. Repeated
+throwables are marked once to break cycles. The context setting applies only
+to functional DEBUG events. Technical traces never include the context map.
+
+* SANITIZED omits all exception messages and SQL states. It preserves where
+  the exception originated but may lose the specific reason for an outage.
+* FULL also renders reviewed diagnostics on each exception in the chain.
+  SocketTimeoutException must match `Read timed out` exactly and ConnectException
+  must match `Connection refused` exactly. Additional text disqualifies a match.
+  SQLException maps known SQLSTATE values 08001, 08006, 23503, 23505, 40001
+  and 40P01 to fixed summaries. SQL, driver messages and arbitrary states are
+  discarded. Unknown failures have the same trace in both modes.
+
+SafeExceptionLogger.safeDiagnostic returns fixed text only. Extend it only
+with reviewed type and value pairs and negative tests with secret-bearing
+variants. Passing a raw Throwable to SLF4J would expose arbitrary nested
+messages. Regex redaction cannot reliably identify unknown secrets. Neither
+policy detects a secret mistakenly used as a username or embedded in custom
+stack frame metadata. Keep credentials and real data out of test fixtures.
+Run SafeExceptionLoggerTest.onlyFullIncludesReviewedDiagnostics in IntelliJ
+and compare both parameterized runs at the safeDiagnostic breakpoint.
+
+### Debugging from IntelliJ
+
+Use the JUnit gutter icon beside a method and select Debug. For a lookup,
+break in UserService.getByEmail and inspect getContext() in the test. For
+HTTP, debug IdentityExceptionHandlerTest through IdentityExceptionHandler,
+ApiProblemDetails.create and SafeExceptionLogger.functional. For technical
+errors debug GlobalExceptionHandlerTest.returnsRealServerError and stop in
+handleExceptionInternal and SafeExceptionLogger.trace. Inspect locale, code,
+headers and the MockMvc response. Set a breakpoint in DefaultLocaleTest to
+compare an English default with the normal Spanish configuration.
